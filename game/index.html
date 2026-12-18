@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOPI SENJA: 48 Cards, 6 Customers, 18 Recipes, 5 Rounds</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-user-select:none; user-select:none; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#1a0f0a; font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  #wrap { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 40%, #3a2013 0%, #1a0f0a 75%); }
+  #stage { position:relative; width:1280px; height:720px; flex:none; overflow:hidden; border-radius:10px; box-shadow:0 24px 80px rgba(0,0,0,.8); transform-origin:center center; background:#2a160b; }
+  .screen { position:absolute; inset:0; display:none; }
+  .screen.on { display:block; }
+  .bgimg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .vignette { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(20,8,2,.55) 100%); pointer-events:none; }
+
+  /* ---------- TITLE ---------- */
+  #scr-title .shade { position:absolute; inset:0; background:linear-gradient(180deg, rgba(26,10,2,.42) 0%, transparent 34%, transparent 58%, rgba(26,10,2,.72) 100%); }
+  .title-box { position:absolute; top:34px; left:0; right:0; text-align:center; }
+  .title-kicker { color:#ffd9a0; letter-spacing:6px; font-size:15px; font-weight:700; text-shadow:0 2px 10px rgba(0,0,0,.8); }
+  h1.game-title { font-family:Georgia,"Times New Roman",serif; font-size:104px; line-height:1; color:#fff3df; letter-spacing:4px;
+    text-shadow:0 4px 0 #8a4b16, 0 8px 28px rgba(0,0,0,.75), 0 0 64px rgba(255,150,40,.45); }
+  .title-sub { margin-top:10px; display:inline-block; background:rgba(43,20,6,.78); border:1px solid #ffb35c; border-radius:999px;
+    padding:7px 22px; color:#ffe3b8; font-size:19px; font-weight:700; letter-spacing:1px; }
+  .title-sub b { color:#ffb35c; }
+  .howto { position:absolute; left:50%; transform:translateX(-50%); bottom:118px; width:880px; background:rgba(34,17,7,.86);
+    border:1px solid rgba(255,179,92,.65); border-radius:14px; padding:14px 22px; color:#ffe9cf; font-size:16.5px; line-height:1.5;
+    display:flex; gap:26px; box-shadow:0 12px 34px rgba(0,0,0,.55); }
+  .howto div { flex:1; }
+  .howto b { color:#ffb35c; }
+  .btn { cursor:pointer; border:none; font-family:inherit; font-weight:800; letter-spacing:1px; border-radius:999px;
+    background:linear-gradient(180deg,#ffb35c,#f07f1e); color:#3a1c04; box-shadow:0 6px 0 #9c4d0c, 0 14px 30px rgba(0,0,0,.5);
+    transition:transform .12s, filter .12s; }
+  .btn:hover { filter:brightness(1.08); transform:translateY(-2px); }
+  .btn:active { transform:translateY(3px); box-shadow:0 2px 0 #9c4d0c; }
+  .btn:disabled { filter:grayscale(.7) brightness(.75); cursor:default; transform:none; }
+  #btn-start { position:absolute; left:50%; transform:translateX(-50%); bottom:34px; font-size:30px; padding:16px 74px; }
+  #btn-start:hover { transform:translateX(-50%) translateY(-2px); }
+  .coin { color:#f5b921; }
+  .credit { position:absolute; right:16px; bottom:12px; color:rgba(255,227,184,.75); font-size:12.5px; text-shadow:0 1px 4px #000; }
+
+  /* ---------- TABLE ---------- */
+  #scr-table .shade { position:absolute; inset:0; background:linear-gradient(180deg, rgba(20,9,2,.55), rgba(20,9,2,.18) 30%, rgba(20,9,2,.30) 70%, rgba(20,9,2,.78)); }
+  #hud { position:absolute; top:0; left:0; right:0; height:58px; display:flex; align-items:center; gap:14px; padding:0 16px;
+    background:linear-gradient(180deg, rgba(30,14,4,.92), rgba(30,14,4,.78)); border-bottom:2px solid rgba(255,179,92,.5); z-index:30; }
+  .hud-logo { font-family:Georgia,serif; font-size:25px; color:#fff3df; letter-spacing:2px; text-shadow:0 2px 8px #000; white-space:nowrap; }
+  .hud-pill { background:rgba(255,243,223,.12); border:1px solid rgba(255,179,92,.55); color:#ffe9cf; border-radius:999px;
+    padding:5px 14px; font-size:16px; font-weight:700; white-space:nowrap; }
+  .hud-pill b { color:#ffb35c; font-size:18px; }
+  #rep-wrap { flex:1; max-width:340px; }
+  #rep-label { color:#ffe9cf; font-size:13px; font-weight:700; letter-spacing:.5px; margin-bottom:3px; }
+  #rep-label b { color:#ffd166; font-size:16px; }
+  #rep-bar { height:13px; background:rgba(0,0,0,.55); border:1px solid rgba(255,209,102,.7); border-radius:999px; overflow:hidden; }
+  #rep-fill { height:100%; width:33%; background:linear-gradient(90deg,#f07f1e,#ffd166); border-radius:999px; transition:width .6s cubic-bezier(.2,.9,.3,1.2); }
+
+  /* rival strip */
+  #rival { position:absolute; top:66px; left:16px; width:300px; z-index:20; display:flex; gap:10px; align-items:flex-start; }
+  #rival img.portrait { width:86px; height:104px; object-fit:contain; object-position:bottom; filter:drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+  .nameplate { background:rgba(24,38,40,.88); border:1px solid #57b8ad; color:#d9f4ef; border-radius:10px; padding:6px 11px; font-size:14px; line-height:1.35; }
+  .nameplate b { font-size:16px; color:#8fe3d6; }
+  #ai-hand { position:absolute; top:70px; left:330px; display:flex; gap:7px; z-index:15; }
+  .cardback { width:56px; height:80px; border-radius:8px; border:2px solid #57b8ad;
+    background:repeating-linear-gradient(45deg,#14424a 0 8px,#0d3038 8px 16px); box-shadow:0 6px 14px rgba(0,0,0,.55);
+    display:flex; align-items:center; justify-content:center; font-size:26px; color:#8fe3d6; transition:transform .3s, opacity .3s; }
+  .cardback.played { transform:translateY(46px) scale(.8); opacity:0; }
+  #ai-thinking { position:absolute; top:158px; left:330px; color:#bdeee6; font-size:15px; font-weight:700; text-shadow:0 2px 6px #000; opacity:0; transition:opacity .25s; z-index:15; }
+
+  /* customers */
+  #customers { position:absolute; top:196px; left:24px; right:252px; display:flex; gap:18px; justify-content:center; z-index:10; }
+  .cust { position:relative; width:298px; background:linear-gradient(180deg, rgba(255,246,230,.97), rgba(255,231,196,.97));
+    border:3px solid #b96f2a; border-radius:16px; padding:10px 12px 12px; box-shadow:0 14px 30px rgba(0,0,0,.55);
+    transition:transform .25s, box-shadow .25s, border-color .25s; }
+  .cust.targetable { cursor:pointer; border-color:#ffd166; box-shadow:0 0 0 4px rgba(255,209,102,.75), 0 14px 30px rgba(0,0,0,.55); transform:translateY(-6px); }
+  .cust.targetable:hover { transform:translateY(-10px) scale(1.02); }
+  .cust.angry-flash { animation:shake .45s; border-color:#d63a2a; }
+  .cust.happy-pop { animation:happypop .55s; }
+  .cust.gone { opacity:.35; filter:grayscale(.8); }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-9px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(4px)} }
+  @keyframes happypop { 0%{transform:scale(1)} 35%{transform:scale(1.06) translateY(-8px)} 100%{transform:scale(1)} }
+  .cust-top { display:flex; gap:10px; align-items:center; }
+  .cust img.face { width:74px; height:88px; object-fit:contain; object-position:bottom; filter:drop-shadow(0 4px 6px rgba(90,40,0,.35)); }
+  .cust-name { font-size:18.5px; font-weight:800; color:#5a2d0c; line-height:1.15; }
+  .cust-tag { font-size:12.5px; color:#96683a; font-style:italic; }
+  .patience { margin-top:4px; font-size:16px; letter-spacing:2px; }
+  .patience .pip-on { color:#e4572e; }
+  .patience .pip-off { color:#d8c3a5; }
+  .patience.low { animation:pulse .8s infinite alternate; }
+  @keyframes pulse { from{opacity:.55} to{opacity:1} }
+  .order { margin-top:8px; background:rgba(90,45,12,.09); border:1.5px dashed #b96f2a; border-radius:11px; padding:7px 10px 9px; }
+  .order-name { font-size:18px; font-weight:800; color:#7a3c0e; display:flex; justify-content:space-between; align-items:center; }
+  .order-reward { font-size:15px; color:#5a2d0c; background:#ffd166; border-radius:999px; padding:2px 10px; white-space:nowrap; }
+  .slots { display:flex; gap:7px; margin-top:7px; flex-wrap:wrap; }
+  .slot { width:52px; text-align:center; }
+  .slot .slot-img { width:52px; height:52px; border-radius:10px; background:#fff8ec; border:2px solid #d8b98a;
+    display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+  .slot img { width:46px; height:46px; object-fit:contain; }
+  .slot.filled .slot-img { border-color:#3f9e4d; background:#e4f5df; }
+  .slot.filled .slot-img::after { content:"✓"; position:absolute; right:2px; top:0; color:#2c7a38; font-weight:900; font-size:17px; text-shadow:0 1px 0 #fff; }
+  .slot .slot-label { font-size:10.5px; font-weight:700; color:#7a5326; margin-top:2px; line-height:1.1; }
+  .cust-empty { text-align:center; color:#96683a; font-size:17px; font-weight:700; padding:38px 0; }
+
+  /* log */
+  #log { position:absolute; top:66px; right:14px; width:228px; height:386px; z-index:20; background:rgba(26,13,4,.86);
+    border:1px solid rgba(255,179,92,.55); border-radius:13px; padding:10px 12px; color:#ffe9cf; overflow:hidden; }
+  #log h3 { font-size:14px; letter-spacing:2px; color:#ffb35c; margin-bottom:7px; }
+  #log-list { font-size:13.5px; line-height:1.42; display:flex; flex-direction:column; gap:5px; }
+  #log-list .li-ai { color:#a8e6dc; }
+  #log-list .li-bad { color:#ff9d8a; }
+  #log-list .li-good { color:#b7ecae; }
+  #log-list .li-sys { color:#ffd9a0; font-weight:700; }
+
+  /* player area */
+  #player-plate { position:absolute; left:16px; bottom:14px; z-index:20; display:flex; gap:9px; align-items:flex-end; }
+  #player-plate img.portrait { width:82px; height:100px; object-fit:contain; object-position:bottom; filter:drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+  #energy { position:absolute; left:16px; bottom:128px; z-index:20; background:rgba(30,14,4,.88); border:1px solid #ffd166;
+    border-radius:12px; padding:7px 14px; color:#ffe9cf; font-size:15px; font-weight:700; }
+  #energy .pips { font-size:21px; letter-spacing:3px; }
+  #energy .on { color:#ffd166; text-shadow:0 0 9px rgba(255,209,102,.9); }
+  #energy .off { color:#6b4a26; }
+  #piles { position:absolute; right:16px; bottom:96px; z-index:20; display:flex; gap:10px; }
+  .pile { width:74px; height:100px; border-radius:10px; text-align:center; color:#ffe9cf; font-size:12.5px; font-weight:700;
+    background:repeating-linear-gradient(45deg,#6b3410 0 8px,#552a0c 8px 16px); border:2px solid #ffb35c;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; box-shadow:0 8px 18px rgba(0,0,0,.55); }
+  .pile .n { font-size:27px; color:#ffd166; }
+  .pile.discard { background:rgba(40,20,8,.85); border-style:dashed; }
+  #btn-endturn { position:absolute; right:16px; bottom:22px; z-index:25; font-size:21px; padding:14px 34px; }
+  #btn-swap { position:absolute; right:16px; bottom:206px; z-index:25; font-size:15px; padding:9px 18px;
+    background:linear-gradient(180deg,#e8e0d0,#c9b896); box-shadow:0 5px 0 #7a6a4a, 0 10px 22px rgba(0,0,0,.5); }
+  #hint { position:absolute; left:50%; transform:translateX(-50%); bottom:196px; z-index:26; background:rgba(26,13,4,.92);
+    border:1px solid #ffd166; color:#ffe9cf; border-radius:999px; padding:7px 20px; font-size:16px; font-weight:700;
+    opacity:0; transition:opacity .25s; pointer-events:none; white-space:nowrap; }
+  #hint.on { opacity:1; }
+
+  /* hand + cards */
+  #hand { position:absolute; left:50%; transform:translateX(-50%); bottom:12px; display:flex; gap:12px; z-index:22; }
+  .card { position:relative; width:138px; height:188px; border-radius:14px; cursor:pointer; flex:none;
+    background:linear-gradient(180deg,#fff8ec,#ffe7c4); border:3px solid #b96f2a; box-shadow:0 12px 24px rgba(0,0,0,.55);
+    transition:transform .18s, box-shadow .18s, border-color .18s, filter .18s; padding:8px 8px 6px; text-align:center; }
+  .card:hover { transform:translateY(-16px) rotate(0deg) !important; z-index:5; }
+  .card.selected { transform:translateY(-26px) rotate(0deg) !important; border-color:#ffd166; box-shadow:0 0 0 4px rgba(255,209,102,.8), 0 18px 30px rgba(0,0,0,.6); z-index:6; }
+  .card.unplayable { filter:grayscale(.55) brightness(.82); }
+  .card .cost { position:absolute; top:-11px; left:-11px; width:38px; height:38px; border-radius:50%; z-index:2;
+    background:radial-gradient(circle at 35% 30%, #ffe9a8, #f5a623 70%); border:2.5px solid #8a4b16; color:#5a2d0c;
+    font-size:20px; font-weight:900; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,.45); }
+  .card .art { height:82px; display:flex; align-items:center; justify-content:center; }
+  .card .art img { max-width:118px; max-height:82px; object-fit:contain; filter:drop-shadow(0 4px 5px rgba(90,40,0,.3)); }
+  .card .cname { font-size:16.5px; font-weight:800; color:#5a2d0c; line-height:1.12; min-height:34px; display:flex; align-items:center; justify-content:center; }
+  .card .ctype { display:inline-block; font-size:11px; font-weight:800; letter-spacing:1px; border-radius:999px; padding:2px 10px; color:#fff; }
+  .ctype.basic { background:#b96f2a; } .ctype.premium { background:linear-gradient(90deg,#c9930a,#e8b91e); } .ctype.action { background:#177e70; }
+  .card .cdesc { font-size:11.5px; color:#7a5326; line-height:1.25; margin-top:4px; }
+  .card.premium-card { border-color:#c9930a; background:linear-gradient(180deg,#fffbe9,#ffefbb); }
+  .card.action-card { border-color:#177e70; background:linear-gradient(180deg,#effaf6,#d3f0e6); }
+  .float-pop { position:absolute; z-index:60; font-size:27px; font-weight:900; pointer-events:none; text-shadow:0 2px 0 rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.5);
+    animation:floatup 1.25s ease-out forwards; }
+  @keyframes floatup { 0%{opacity:0; transform:translateY(8px) scale(.8)} 18%{opacity:1; transform:translateY(0) scale(1.12)} 100%{opacity:0; transform:translateY(-64px) scale(1)} }
+  .fly-card { position:absolute; z-index:55; width:74px; height:102px; border-radius:10px; pointer-events:none;
+    background:linear-gradient(180deg,#fff8ec,#ffe7c4); border:2.5px solid #b96f2a; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 12px 24px rgba(0,0,0,.55); transition:all .55s cubic-bezier(.3,.7,.3,1); }
+  .fly-card img { max-width:62px; max-height:80px; object-fit:contain; }
+  #round-banner { position:absolute; inset:0; z-index:50; display:none; align-items:center; justify-content:center; pointer-events:none;
+    background:radial-gradient(ellipse at center, rgba(26,10,2,.25), rgba(26,10,2,.72)); }
+  #round-banner.on { display:flex; }
+  #round-banner .rb-text { font-family:Georgia,serif; font-size:76px; color:#fff3df; letter-spacing:3px; text-align:center;
+    text-shadow:0 4px 0 #8a4b16, 0 10px 34px rgba(0,0,0,.8); animation:bannerin .5s cubic-bezier(.2,.9,.3,1.3); }
+  #round-banner .rb-sub { font-family:"Segoe UI",sans-serif; font-size:22px; color:#ffd9a0; letter-spacing:1px; margin-top:6px; }
+  @keyframes bannerin { from{transform:scale(.7); opacity:0} to{transform:scale(1); opacity:1} }
+
+  /* ---------- SHOP ---------- */
+  #scr-shop .shade { position:absolute; inset:0; background:rgba(22,10,2,.72); }
+  .shop-box { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:1060px; background:linear-gradient(180deg, rgba(52,27,10,.97), rgba(38,18,6,.97));
+    border:2.5px solid #ffb35c; border-radius:20px; padding:24px 34px 26px; box-shadow:0 26px 70px rgba(0,0,0,.75); text-align:center; }
+  .shop-box h2 { font-family:Georgia,serif; font-size:44px; color:#fff3df; letter-spacing:2px; text-shadow:0 3px 0 #8a4b16; }
+  .shop-sub { color:#ffd9a0; font-size:17px; margin:4px 0 18px; }
+  .shop-sub b { color:#ffd166; font-size:20px; }
+  #shop-offers { display:flex; gap:22px; justify-content:center; }
+  .offer { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .offer .card { cursor:default; }
+  .offer .card:hover { transform:none !important; }
+  .offer.sold .card { filter:grayscale(.85) brightness(.7); }
+  .price-btn { font-size:18px; padding:10px 30px; }
+  .shop-foot { margin-top:20px; display:flex; gap:16px; justify-content:center; align-items:center; }
+  #btn-shop-remove { background:linear-gradient(180deg,#e8e0d0,#c9b896); box-shadow:0 6px 0 #7a6a4a, 0 14px 30px rgba(0,0,0,.5); font-size:17px; padding:12px 26px; }
+  #btn-shop-next { font-size:22px; padding:13px 44px; }
+  #remove-panel { display:none; margin-top:16px; background:rgba(0,0,0,.35); border:1px dashed #ffb35c; border-radius:13px; padding:12px 16px; }
+  #remove-panel.on { display:block; }
+  #remove-panel .rp-title { color:#ffd9a0; font-size:15px; font-weight:700; margin-bottom:9px; }
+  #remove-list { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .remove-chip { cursor:pointer; background:#fff3df; color:#5a2d0c; border:2px solid #b96f2a; border-radius:999px;
+    padding:5px 14px; font-size:14px; font-weight:700; font-family:inherit; }
+  .remove-chip:hover { background:#ffd166; }
+
+  /* ---------- END ---------- */
+  #scr-end .shade { position:absolute; inset:0; background:linear-gradient(180deg, rgba(20,8,2,.45), transparent 40%, rgba(20,8,2,.8)); }
+  .end-box { position:absolute; left:0; right:0; top:52px; text-align:center; }
+  .end-box h2 { font-family:Georgia,serif; font-size:88px; color:#fff3df; letter-spacing:3px; text-shadow:0 4px 0 #8a4b16, 0 10px 34px rgba(0,0,0,.8); }
+  .end-sub { color:#ffe3b8; font-size:22px; font-weight:700; text-shadow:0 2px 10px #000; margin-top:4px; }
+  .end-stats { position:absolute; left:50%; transform:translateX(-50%); bottom:128px; display:flex; gap:16px; }
+  .stat { background:rgba(34,17,7,.9); border:1.5px solid #ffb35c; border-radius:15px; padding:13px 26px; text-align:center; min-width:150px; }
+  .stat .v { font-size:37px; font-weight:900; color:#ffd166; line-height:1.05; }
+  .stat .k { font-size:13.5px; color:#ffd9a0; font-weight:700; letter-spacing:1px; }
+  #btn-again { position:absolute; left:50%; transform:translateX(-50%); bottom:40px; font-size:27px; padding:15px 62px; }
+  #btn-again:hover { transform:translateX(-50%) translateY(-2px); }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration:.01s !important; transition-duration:.01s !important; } }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+
+  <!-- TITLE -->
+  <section id="scr-title" class="screen on">
+    <img class="bgimg" src="assets/bg-title.jpg" alt="">
+    <div class="shade"></div><div class="vignette"></div>
+    <div class="title-box">
+      <div class="title-kicker">★ KEDAI KOPI • DUEL DECK-BUILDING ★</div>
+      <h1 class="game-title">KOPI SENJA</h1>
+      <div class="title-sub"><b>48</b> Kartu &nbsp;•&nbsp; <b>6</b> Pelanggan &nbsp;•&nbsp; <b>18</b> Resep &nbsp;•&nbsp; <b>5</b> Ronde</div>
+    </div>
+    <div class="howto">
+      <div>☕ <b>Sajikan resep</b> 3 pelanggan di meja pakai kartu bahan dari tanganmu. Energi <b>3</b> per giliran.</div>
+      <div>⚔️ <b>Rara, barista rival</b>, ikut berebut pelanggan yang sama. Siapa yang menyelesaikan resep, dia yang dapat koin &amp; reputasi!</div>
+      <div>★ Capai <b>reputasi 30</b> dalam 5 ronde untuk menang. Kesabaran pelanggan berkurang kalau tidak dilayani — pergi kesal = reputasi <b>−2</b>. Belanja kartu baru antar-ronde!</div>
+    </div>
+    <button id="btn-start" class="btn">▶ &nbsp;MULAI</button>
+    <div class="credit">KOPI SENJA — card game kedai kopi Indonesia</div>
+  </section>
+
+  <!-- TABLE -->
+  <section id="scr-table" class="screen">
+    <img class="bgimg" src="assets/bg-table.jpg" alt="">
+    <div class="shade"></div><div class="vignette"></div>
+    <div id="hud">
+      <div class="hud-logo">☕ KOPI SENJA</div>
+      <div class="hud-pill">RONDE <b id="hud-round">1/5</b></div>
+      <div id="rep-wrap">
+        <div id="rep-label">★ REPUTASI <b id="hud-rep">8</b> / 30</div>
+        <div id="rep-bar"><div id="rep-fill"></div></div>
+      </div>
+      <div class="hud-pill"><span class=coin>◉</span> <b id="hud-coins">4</b></div>
+      <div class="hud-pill">Rival ★ <b id="hud-rival">0</b></div>
+    </div>
+    <div id="rival">
+      <img class="portrait" src="assets/barista-ai.png" alt="Rara">
+      <div class="nameplate"><b>Rara</b> — Barista Rival<br>berebut pelangganmu!</div>
+    </div>
+    <div id="ai-hand"></div>
+    <div id="ai-thinking">Rara sedang meracik… ☕</div>
+    <div id="customers"></div>
+    <div id="log"><h3>☕ LOG RONDE</h3><div id="log-list"></div></div>
+    <div id="hint"></div>
+    <div id="player-plate">
+      <img class="portrait" src="assets/barista-player.png" alt="Kamu">
+      <div class="nameplate" style="background:rgba(58,28,4,.9);border-color:#ffb35c;color:#ffe9cf;"><b style="color:#ffd166;">Kamu</b><br>Barista Kedai Senja</div>
+    </div>
+    <div id="energy">⚡ ENERGI <span class="pips" id="energy-pips"></span></div>
+    <div id="piles">
+      <div class="pile"><span>DECK</span><span class="n" id="deck-n">48</span></div>
+      <div class="pile discard"><span>BUANG</span><span class="n" id="discard-n">0</span></div>
+    </div>
+    <button id="btn-swap" class="btn">↻ Tukar Kartu (1×/giliran)</button>
+    <button id="btn-endturn" class="btn">Akhiri Giliran ⏭</button>
+    <div id="hand"></div>
+    <div id="round-banner"><div><div class="rb-text" id="rb-text">RONDE 1</div><div class="rb-sub" id="rb-sub"></div></div></div>
+  </section>
+
+  <!-- SHOP -->
+  <section id="scr-shop" class="screen">
+    <img class="bgimg" src="assets/bg-table.jpg" alt="">
+    <div class="shade"></div>
+    <div class="shop-box">
+      <h2>🛒 TOKO ANTAR-RONDE</h2>
+      <div class="shop-sub" id="shop-sub">Beli 1 kartu untuk deck-mu • Koinmu: <b><span class=coin>◉</span> 0</b></div>
+      <div id="shop-offers"></div>
+      <div id="remove-panel">
+        <div class="rp-title">Pilih 1 jenis kartu untuk dibuang dari deck (<span class=coin>◉</span>2):</div>
+        <div id="remove-list"></div>
+      </div>
+      <div class="shop-foot">
+        <button id="btn-shop-remove" class="btn">🗑 Buang 1 Kartu — <span class=coin>◉</span>2</button>
+        <button id="btn-shop-next" class="btn">Lanjut Ronde Berikutnya ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section id="scr-end" class="screen">
+    <img class="bgimg" id="end-bg" src="assets/bg-win.jpg" alt="">
+    <div class="shade"></div><div class="vignette"></div>
+    <div class="end-box">
+      <h2 id="end-title">KEDAI TERBAIK! 🏆</h2>
+      <div class="end-sub" id="end-sub"></div>
+    </div>
+    <div class="end-stats" id="end-stats"></div>
+    <button id="btn-again" class="btn">☕ MAIN LAGI</button>
+  </section>
+
+</div></div>
+<script>
+"use strict";
+/* ============================================================
+   KOPI SENJA: 48 Cards, 6 Customers, 18 Recipes, 5 Rounds
+   Duel deck-building card game — kedai kopi Indonesia.
+   Sajikan resep 3 pelanggan, berebut dengan barista rival AI,
+   capai reputasi 30 dalam 5 ronde. Belanja antar-ronde.
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const FAST = new URLSearchParams(location.search).has("fast"); // playtest: percepat animasi AI
+const T = (fn,ms)=>setTimeout(fn, FAST?Math.max(20,ms*0.12):ms);
+const stage = $("stage");
+function fitStage(){ const s = Math.min(innerWidth/1280, innerHeight/720); stage.style.transform = "scale("+s+")"; }
+addEventListener("resize", fitStage); fitStage();
+
+/* ---------- RNG (seedable untuk playtest) ---------- */
+let _seed = (()=>{ const q = new URLSearchParams(location.search).get("seed");
+  return q ? (parseInt(q,10)>>>0 || 1) : (Math.random()*4294967296)>>>0; })();
+function rng(){ _seed |= 0; _seed = _seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(_seed ^ _seed>>>15, 1 | _seed);
+  t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t;
+  return ((t ^ t>>>14)>>>0)/4294967296; }
+const ri = n => Math.floor(rng()*n);
+const pick = a => a[ri(a.length)];
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=ri(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* ---------- Audio (Web Audio synth, tanpa file) ---------- */
+let AC = null;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==="suspended") AC.resume(); return AC; }
+function tone(f, d, type, vol, slideTo){ const ac=audio(); if(!ac) return;
+  const o=ac.createOscillator(), g=ac.createGain(); o.type=type||"sine"; o.frequency.value=f;
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime+d);
+  g.gain.setValueAtTime(vol||.12, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+d);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+d); }
+const SFX = {
+  click: ()=>tone(660,.07,"triangle",.08),
+  draw:  ()=>tone(440,.09,"triangle",.07,720),
+  play:  ()=>{ tone(520,.1,"triangle",.1); setTimeout(()=>tone(780,.12,"triangle",.1),60); },
+  pour:  ()=>tone(300,.28,"sine",.1,140),
+  coin:  ()=>{ tone(1180,.09,"square",.05); setTimeout(()=>tone(1560,.16,"square",.05),70); },
+  happy: ()=>{ [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.16,"triangle",.11),i*80)); },
+  angry: ()=>tone(220,.32,"sawtooth",.07,110),
+  buy:   ()=>{ tone(880,.1,"triangle",.1); setTimeout(()=>tone(1320,.18,"triangle",.1),80); },
+  win:   ()=>{ [523,659,784,1046,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.24,"triangle",.13),i*140)); },
+  lose:  ()=>{ [392,330,262,196].forEach((f,i)=>setTimeout(()=>tone(f,.3,"triangle",.11),i*190)); },
+};
+
+/* ---------- DATA: 12 jenis kartu, deck 48 ---------- */
+const CARDS = {
+  kopi:    { name:"Kopi",          cost:1, type:"basic",   icon:"icon-kopi",    desc:"Bahan dasar" },
+  susu:    { name:"Susu",          cost:1, type:"basic",   icon:"icon-susu",    desc:"Bahan dasar" },
+  aren:    { name:"Gula Aren",     cost:1, type:"basic",   icon:"icon-aren",    desc:"Bahan dasar" },
+  rempah:  { name:"Rempah",        cost:1, type:"basic",   icon:"icon-rempah",  desc:"Bahan dasar" },
+  es:      { name:"Es",            cost:0, type:"basic",   icon:"icon-es",      desc:"Bahan dasar • gratis!" },
+  arabika: { name:"Biji Arabika",  cost:2, type:"premium", icon:"icon-arabika", desc:"Premium: wild bahan dasar apa pun" },
+  oat:     { name:"Susu Oat",      cost:2, type:"premium", icon:"icon-oat",     desc:"Premium: wild bahan dasar apa pun" },
+  madu:    { name:"Madu Hutan",    cost:2, type:"premium", icon:"icon-madu",    desc:"Premium: wild bahan dasar apa pun" },
+  diskon:  { name:"Diskon Senja",  cost:1, type:"action",  icon:"icon-diskon",  desc:"1 bahan resep pelanggan terisi gratis" },
+  kilat:   { name:"Antrian Kilat", cost:1, type:"action",  icon:"icon-kilat",   desc:"+2 kesabaran semua pelanggan" },
+  ganti:   { name:"Ganti Menu",    cost:1, type:"action",  icon:"icon-ganti",   desc:"Tukar resep 1 pelanggan" },
+  senyum:  { name:"Senyum Barista",cost:0, type:"action",  icon:"icon-senyum",  desc:"+1 energi giliran ini" },
+};
+const DECK_RECIPE = { kopi:8, susu:6, aren:6, rempah:4, es:4,
+                      arabika:4, oat:3, madu:3,
+                      diskon:3, kilat:3, ganti:2, senyum:2 }; // total 48
+const PRICE = { basic:2, premium:4, action:3 };
+
+/* ---------- DATA: 6 tipe pelanggan ---------- */
+const CUSTOMERS = [
+  { id:"mahasiswa", name:"Mahasiswa Deadline", img:"cust-mahasiswa", patience:2, tag:"deadline skripsi!", likes:["kopi","aren"] },
+  { id:"ojol",      name:"Driver Ojol",        img:"cust-ojol",      patience:2, tag:"habis narik, haus!", likes:["es"] },
+  { id:"ibu",       name:"Ibu Arisan",         img:"cust-ibu",       patience:4, tag:"arisan sore ini",    likes:["susu"] },
+  { id:"penulis",   name:"Penulis Galau",      img:"cust-penulis",   patience:5, tag:"mencari inspirasi…", likes:["rempah"] },
+  { id:"turis",     name:"Turis Senja",        img:"cust-turis",     patience:3, tag:"sunset hunter!",     likes:["madu","arabika","oat"] },
+  { id:"bos",       name:"Bos Kantoran",       img:"cust-bos",       patience:3, tag:"meeting 5 menit lagi!", likes:["arabika"] },
+];
+
+/* ---------- DATA: 18 resep ---------- */
+const RECIPES = [
+  { name:"Kopi Tubruk",          need:["kopi"],                        coins:2, rep:2 },
+  { name:"Kopi Aren",            need:["kopi","aren"],                 coins:3, rep:3 },
+  { name:"Es Kopi Susu",         need:["kopi","susu","es"],            coins:4, rep:3 },
+  { name:"Kopi Rempah",          need:["kopi","rempah"],               coins:3, rep:3 },
+  { name:"Susu Aren Hangat",     need:["susu","aren"],                 coins:3, rep:2 },
+  { name:"Es Susu Rempah",       need:["susu","rempah","es"],          coins:4, rep:3 },
+  { name:"Kopi Susu Aren",       need:["kopi","susu","aren"],          coins:5, rep:4 },
+  { name:"Senja Spesial",        need:["kopi","aren","rempah","es"],   coins:6, rep:5 },
+  { name:"Arabika Single Origin",need:["arabika"],                     coins:5, rep:4 },
+  { name:"Oat Latte Aren",       need:["kopi","oat","aren"],           coins:6, rep:4 },
+  { name:"Madu Rempah",          need:["susu","madu","rempah"],        coins:6, rep:4 },
+  { name:"Es Arabika Madu",      need:["arabika","madu","es"],         coins:7, rep:5 },
+  { name:"Kopi Dobel",           need:["kopi","kopi"],                 coins:3, rep:3 },
+  { name:"Aren Dobel Dingin",    need:["aren","aren","es"],            coins:4, rep:3 },
+  { name:"Rempah Nusantara",     need:["rempah","rempah","susu"],      coins:5, rep:4 },
+  { name:"Latte Senja",          need:["kopi","susu","madu"],          coins:6, rep:5 },
+  { name:"Kopi Oat Dingin",      need:["kopi","oat","es"],             coins:5, rep:4 },
+  { name:"Racikan Mang",         need:["kopi","susu","aren","rempah"], coins:8, rep:6 },
+];
+const CFG = { rounds:5, repStart:8, repTarget:30, coinsStart:4, handSize:5, energy:3, angryPenalty:2 };
+
+/* ---------- STATE ---------- */
+let S = null;
+function buildDeck(){ const d=[]; for(const k in DECK_RECIPE) for(let i=0;i<DECK_RECIPE[k];i++) d.push(k); return shuffle(d); }
+function newCustomer(usedIds){
+  const pool = CUSTOMERS.filter(c=>!usedIds.includes(c.id));
+  const type = pick(pool.length?pool:CUSTOMERS);
+  // resep cenderung sesuai selera pelanggan; mayoritas <=3 bahan agar ritme adil,
+  // resep 4 bahan terutama untuk Bos/Turis di ronde akhir
+  let cands = RECIPES.filter(r=>r.need.some(n=>type.likes.includes(n)));
+  const bigOk = (type.id==="bos"||type.id==="turis") && S && S.round>=3;
+  if(!bigOk || rng()<.55) cands = cands.filter(r=>r.need.length<=3);
+  if(S && S.round>=4 && bigOk && rng()<.4) cands = RECIPES.filter(r=>r.rep>=4);
+  const recipe = pick(cands.length?cands:RECIPES);
+  return { type, recipe, filled:recipe.need.map(()=>false), touched:false,
+           patience:type.patience, maxPatience:type.patience, state:"waiting" };
+}
+function newGame(){
+  S = { screen:"table", round:1, rep:CFG.repStart, coins:CFG.coinsStart, rivalRep:0,
+        deck:buildDeck(), discard:[], hand:[], energy:CFG.energy,
+        aiDeck:buildDeck(), aiDiscard:[], aiHand:[],
+        customers:[], selected:-1, phase:"player", log:[], swapped:false,
+        served:0, aiServed:0, angry:0, coinsEarned:0, bought:0, shopOffers:[], shopBought:false, removed:false };
+  drawTo(S, "hand", "deck", "discard"); drawTo(S, "aiHand", "aiDeck", "aiDiscard");
+  startRound(1, true);
+}
+function drawTo(st, handK, deckK, discK){
+  while(st[handK].length < CFG.handSize){
+    if(!st[deckK].length){ if(!st[discK].length) break; st[deckK]=shuffle(st[discK]); st[discK]=[]; }
+    st[handK].push(st[deckK].pop());
+  }
+}
+function startRound(r, first){
+  S.round = r; S.phase = "player"; S.selected = -1; S.energy = CFG.energy;
+  const used=[]; S.customers=[];
+  for(let i=0;i<3;i++){ const c=newCustomer(used); used.push(c.type.id); S.customers.push(c); }
+  drawTo(S,"hand","deck","discard"); drawTo(S,"aiHand","aiDeck","aiDiscard");
+  log("— Ronde "+r+" dari 5 —", "sys");
+  showScreen("table"); render();
+  banner("RONDE "+r, r===5 ? "Ronde terakhir! Capai ★30!" : "3 pelanggan baru datang ☕");
+}
+function showScreen(name){
+  S.screen = name;
+  ["title","table","shop","end"].forEach(n=>$("scr-"+n).classList.toggle("on", n===name));
+}
+function banner(text, sub){
+  $("rb-text").textContent = text; $("rb-sub").textContent = sub||"";
+  const b=$("round-banner"); b.classList.remove("on"); void b.offsetWidth; b.classList.add("on");
+  T(()=>b.classList.remove("on"), 1350);
+}
+function log(msg, cls){ S.log.push({msg, cls:cls||""}); if(S.log.length>40) S.log.shift(); renderLog(); }
+function renderLog(){
+  $("log-list").innerHTML = S.log.slice(-11).map(l=>'<div class="li-'+l.cls+'">'+l.msg+'</div>').join("");
+}
+
+/* ---------- RENDER ---------- */
+function cardHTML(key, extra){
+  const c = CARDS[key];
+  return '<div class="card '+(c.type==="premium"?"premium-card":c.type==="action"?"action-card":"")+'" '+(extra||"")+'>'
+    + '<div class="cost">'+c.cost+'</div>'
+    + '<div class="art"><img src="assets/'+c.icon+'.png" alt="'+c.name+'"></div>'
+    + '<div class="cname">'+c.name+'</div>'
+    + '<span class="ctype '+c.type+'">'+(c.type==="basic"?"BAHAN":c.type==="premium"?"★ PREMIUM":"AKSI")+'</span>'
+    + '<div class="cdesc">'+c.desc+'</div></div>';
+}
+function slotHTML(needKey, filled){
+  const c = CARDS[needKey];
+  return '<div class="slot'+(filled?" filled":"")+'"><div class="slot-img"><img src="assets/'+c.icon+'.png" alt="'+c.name+'"></div>'
+       + '<div class="slot-label">'+c.name+'</div></div>';
+}
+function canFill(cardKey, cust){
+  if(cust.state!=="waiting") return -1;
+  const card = CARDS[cardKey];
+  for(let i=0;i<cust.recipe.need.length;i++){
+    if(cust.filled[i]) continue;
+    const need = cust.recipe.need[i];
+    if(cardKey===need) return i;
+    if(card.type==="premium" && CARDS[need].type==="basic") return i; // premium = wild bahan dasar
+  }
+  return -1;
+}
+function render(){
+  if(!S) return;
+  $("hud-round").textContent = S.round+"/5";
+  $("hud-rep").textContent = S.rep;
+  $("rep-fill").style.width = Math.max(0,Math.min(100,S.rep/CFG.repTarget*100))+"%";
+  $("hud-coins").textContent = S.coins;
+  $("hud-rival").textContent = S.rivalRep;
+  $("deck-n").textContent = S.deck.length;
+  $("discard-n").textContent = S.discard.length;
+  let pips=""; for(let i=0;i<Math.max(CFG.energy,S.energy);i++)
+    pips += '<span class="'+(i<S.energy?"on":"off")+'">⚡</span>';
+  $("energy-pips").innerHTML = pips;
+  // AI hand backs
+  $("ai-hand").innerHTML = S.aiHand.map(()=>'<div class="cardback">☕</div>').join("");
+  $("ai-thinking").style.opacity = S.phase==="ai" ? 1 : 0;
+  // customers
+  const selKey = S.selected>=0 ? S.hand[S.selected] : null;
+  $("customers").innerHTML = S.customers.map((cu,ci)=>{
+    if(cu.state!=="waiting"){
+      const msg = cu.state==="served" ? "☕ Terlayani, terima kasih!" :
+                  cu.state==="ai" ? "Rara yang menyajikan…" : "😤 Pergi dengan kesal!";
+      return '<div class="cust gone"><div class="cust-empty">'+cu.type.name+'<br>'+msg+'</div></div>';
+    }
+    let targetable = false;
+    if(S.phase==="player" && selKey){
+      if(CARDS[selKey].type==="action" && (selKey==="diskon"||selKey==="ganti")) targetable = true;
+      else if(CARDS[selKey].type!=="action") targetable = canFill(selKey,cu)>=0;
+    }
+    let pat=""; for(let i=0;i<cu.maxPatience;i++)
+      pat += '<span class="'+(i<cu.patience?"pip-on":"pip-off")+'">♥</span>';
+    return '<div class="cust'+(targetable?" targetable":"")+'" data-cust="'+ci+'" id="cust-'+ci+'">'
+      + '<div class="cust-top"><img class="face" src="assets/'+cu.type.img+'.png" alt="'+cu.type.name+'">'
+      + '<div><div class="cust-name">'+cu.type.name+'</div><div class="cust-tag">"'+cu.type.tag+'"</div>'
+      + '<div class="patience'+(cu.patience<=1?" low":"")+'">'+pat+'</div></div></div>'
+      + '<div class="order"><div class="order-name"><span>'+cu.recipe.name+'</span>'
+      + '<span class="order-reward"><span class=coin>◉</span>'+cu.recipe.coins+' ★'+cu.recipe.rep+'</span></div>'
+      + '<div class="slots">'+cu.recipe.need.map((n,i)=>slotHTML(n,cu.filled[i])).join("")+'</div></div></div>';
+  }).join("");
+  document.querySelectorAll(".cust[data-cust]").forEach(el=>{
+    el.addEventListener("click", ()=>onCustomerClick(parseInt(el.dataset.cust,10)));
+  });
+  // hand
+  const n = S.hand.length;
+  $("hand").innerHTML = S.hand.map((key,i)=>{
+    const c = CARDS[key];
+    const rot = (i-(n-1)/2)*3.2, lift = Math.abs(i-(n-1)/2)*5;
+    const playable = S.phase==="player" && c.cost<=S.energy;
+    return cardHTML(key, 'data-hand="'+i+'" style="transform:rotate('+rot+'deg) translateY('+lift+'px)"')
+      .replace('class="card', 'class="card'+(S.selected===i?" selected":"")+(!playable?" unplayable":""));
+  }).join("");
+  document.querySelectorAll("#hand .card").forEach(el=>{
+    el.addEventListener("click", ()=>onCardClick(parseInt(el.dataset.hand,10)));
+  });
+  $("btn-endturn").disabled = S.phase!=="player";
+  $("btn-swap").disabled = S.phase!=="player" || S.swapped;
+  renderLog();
+}
+function hint(msg){
+  const h=$("hint"); if(msg){ h.textContent=msg; h.classList.add("on"); } else h.classList.remove("on");
+}
+function floatPop(x, y, text, color){
+  const el=document.createElement("div"); el.className="float-pop"; el.textContent=text;
+  el.style.left=x+"px"; el.style.top=y+"px"; el.style.color=color||"#ffd166";
+  stage.appendChild(el); setTimeout(()=>el.remove(),1300);
+}
+function custCenter(ci){
+  const el=$("cust-"+ci); if(!el) return {x:640,y:330};
+  const r=el.getBoundingClientRect(), sr=stage.getBoundingClientRect();
+  const scale=sr.width/1280;
+  return { x:(r.left-sr.left)/scale + r.width/scale/2 - 40, y:(r.top-sr.top)/scale + 60 };
+}
+function flyCard(fromEl, ci, key, done){
+  const t=custCenter(ci);
+  const el=document.createElement("div"); el.className="fly-card";
+  el.innerHTML='<img src="assets/'+CARDS[key].icon+'.png" alt="">';
+  let sx=560, sy=500;
+  if(fromEl){ const r=fromEl.getBoundingClientRect(), sr=stage.getBoundingClientRect(), sc=sr.width/1280;
+    sx=(r.left-sr.left)/sc + r.width/sc/2 - 37; sy=(r.top-sr.top)/sc; }
+  el.style.left=sx+"px"; el.style.top=sy+"px"; stage.appendChild(el);
+  requestAnimationFrame(()=>{ el.style.left=(t.x-37+40)+"px"; el.style.top=(t.y+30)+"px";
+    el.style.transform="scale(.55) rotate(-6deg)"; el.style.opacity=".25"; });
+  setTimeout(()=>{ el.remove(); if(done) done(); }, 580);
+}
+
+/* ---------- PLAYER ACTIONS ---------- */
+function onCardClick(i){
+  if(!S || S.phase!=="player" || S.screen!=="table") return;
+  audio(); const key=S.hand[i], c=CARDS[key];
+  if(c.cost>S.energy){ hint("⚡ Energi tidak cukup untuk "+c.name+" (butuh "+c.cost+")"); SFX.click(); return; }
+  if(key==="kilat" || key==="senyum"){ playInstant(i); return; }
+  if(S.selected===i){ S.selected=-1; hint(null); }
+  else{
+    S.selected=i; SFX.click();
+    if(key==="diskon") hint("Pilih pelanggan: 1 bahan resepnya terisi gratis 🎟");
+    else if(key==="ganti") hint("Pilih pelanggan yang resepnya ditukar 🔀");
+    else {
+      const any = S.customers.some(cu=>canFill(key,cu)>=0);
+      hint(any ? "Pilih pelanggan yang butuh "+c.name+" ☕" : "Tidak ada pelanggan yang butuh "+c.name+" sekarang");
+    }
+  }
+  render();
+}
+function spendCard(i){ const key=S.hand.splice(i,1)[0]; S.energy-=CARDS[key].cost; S.discard.push(key); S.selected=-1; return key; }
+function playInstant(i){
+  const key=spendCard(i); SFX.play();
+  if(key==="kilat"){ S.customers.forEach(cu=>{ if(cu.state==="waiting"){ cu.patience+=2; cu.maxPatience=Math.max(cu.maxPatience,cu.patience); } });
+    log("Antrian Kilat! +2 kesabaran semua pelanggan ⚡","good"); }
+  if(key==="senyum"){ S.energy+=1; log("Senyum Barista: +1 energi 😊","good"); }
+  hint(null); render(); checkRoundEnd();
+}
+function onCustomerClick(ci){
+  if(!S || S.phase!=="player" || S.selected<0) return;
+  const cu=S.customers[ci]; if(cu.state!=="waiting") return;
+  const i=S.selected, key=S.hand[i], c=CARDS[key];
+  if(key==="diskon"){
+    const slot=cu.filled.indexOf(false);
+    if(slot<0) return;
+    spendCard(i); cu.filled[slot]=true; cu.touched=true; SFX.coin();
+    log("Diskon Senja: "+CARDS[cu.recipe.need[slot]].name+" gratis untuk "+cu.type.name+" 🎟","good");
+    hint(null); afterFill(ci,"player"); return;
+  }
+  if(key==="ganti"){
+    spendCard(i);
+    const old=cu.recipe.name;
+    let nr; do{ nr=pick(RECIPES); }while(nr.name===old);
+    cu.recipe=nr; cu.filled=nr.need.map(()=>false); SFX.play();
+    log("Ganti Menu: "+cu.type.name+" kini pesan "+nr.name+" 🔀","good");
+    hint(null); render(); return;
+  }
+  const slot=canFill(key,cu);
+  if(slot<0){ hint(cu.type.name+" tidak butuh "+c.name+" untuk "+cu.recipe.name); return; }
+  const fromEl=document.querySelector('#hand .card[data-hand="'+i+'"]');
+  spendCard(i); cu.filled[slot]=true; cu.touched=true; SFX.pour();
+  log("Kamu: "+c.name+" → "+cu.recipe.name+" ("+cu.type.name+")");
+  hint(null); flyCard(fromEl, ci, key); render();
+  T(()=>afterFill(ci,"player"), 300);
+}
+function afterFill(ci, who){
+  const cu=S.customers[ci];
+  if(cu.state==="waiting" && cu.filled.every(Boolean)) completeRecipe(ci, who);
+  render(); checkRoundEnd();
+}
+function completeRecipe(ci, who){
+  const cu=S.customers[ci], r=cu.recipe, pos=custCenter(ci);
+  if(who==="player"){
+    cu.state="served"; S.served++; S.coins+=r.coins; S.coinsEarned+=r.coins; S.rep+=r.rep;
+    SFX.happy(); setTimeout(()=>SFX.coin(),160);
+    floatPop(pos.x-30,pos.y,"◉+"+r.coins+"  ★+"+r.rep,"#ffd166");
+    log("✅ "+r.name+" tersaji! +<span class=coin>◉</span>"+r.coins+" +★"+r.rep,"good");
+  } else {
+    cu.state="ai"; S.aiServed++; S.rivalRep+=r.rep;
+    floatPop(pos.x-30,pos.y,"Rara ★+"+r.rep,"#8fe3d6");
+    log("Rara menyelesaikan "+r.name+" untuk "+cu.type.name+" (★+"+r.rep+")","ai");
+  }
+  const el=$("cust-"+ci); if(el) el.classList.add("happy-pop");
+}
+
+/* ---------- TURN FLOW ---------- */
+function endPlayerTurn(){
+  if(!S || S.phase!=="player") return;
+  S.selected=-1; hint(null); S.phase="ai"; render();
+  T(aiTurn, 650);
+}
+function aiTurn(){
+  let energy=CFG.energy, guard=0;
+  const step=()=>{
+    if(!S || S.phase!=="ai") return;
+    if(guard++>14 || energy<=0){ finishAiTurn(); return; }
+    // cari langkah terbaik: selesaikan resep > isi slot hampir penuh > pelanggan paling tidak sabar
+    // Rara manusiawi: 25% memilih langkah valid acak, bukan selalu yang optimal
+    let best=null; const moves=[];
+    S.aiHand.forEach((key,hi)=>{
+      const c=CARDS[key]; if(c.cost>energy || c.type==="action") return;
+      S.customers.forEach((cu,ci)=>{
+        const slot=canFill(key,cu); if(slot<0) return;
+        const filledN=cu.filled.filter(Boolean).length;
+        const completes = filledN===cu.recipe.need.length-1;
+        let score = (completes?100:0) + filledN*10 + cu.recipe.rep*3 - cu.patience*2 - c.cost;
+        if(c.type==="premium" && !completes) score-=6; // simpan premium
+        moves.push({hi,ci,slot,score,key});
+        if(!best || score>best.score) best={hi,ci,slot,score,key};
+      });
+    });
+    if(best && moves.length>1 && rng()<.12) best=pick(moves);
+    // Rara kadang memakai Antrian Kilat / Senyum
+    if(!best){
+      const ai=S.aiHand.findIndex(k=>k==="senyum"&&energy<3);
+      if(ai>=0){ const k=S.aiHand.splice(ai,1)[0]; S.aiDiscard.push(k); energy+=1;
+        log("Rara: Senyum Barista, +1 energi","ai"); render(); T(step,420); return; }
+      finishAiTurn(); return;
+    }
+    const {hi,ci,slot,key}=best;
+    S.aiHand.splice(hi,1); S.aiDiscard.push(key); energy-=CARDS[key].cost;
+    S.customers[ci].filled[slot]=true; S.customers[ci].touched=true; SFX.pour();
+    log("Rara: "+CARDS[key].name+" → "+S.customers[ci].recipe.name,"ai");
+    render();
+    T(()=>{ afterFill(ci,"ai"); if(S.phase==="ai") T(step,520); }, 340);
+  };
+  step();
+}
+function finishAiTurn(){
+  if(!S || S.phase!=="ai") return;
+  // kesabaran berkurang hanya bila pelanggan tidak dilayani sama sekali giliran ini
+  let anyAngry=false;
+  S.customers.forEach((cu,ci)=>{
+    if(cu.state!=="waiting") return;
+    if(!cu.touched) cu.patience--;
+    cu.touched=false;
+    if(cu.patience<=0){
+      cu.state="angry"; S.angry++; S.rep-=CFG.angryPenalty; anyAngry=true;
+      const pos=custCenter(ci);
+      floatPop(pos.x-20,pos.y,"😤 ★−"+CFG.angryPenalty,"#ff9d8a");
+      log("😤 "+cu.type.name+" pergi kesal! Reputasi −"+CFG.angryPenalty,"bad");
+      const el=$("cust-"+ci); if(el) el.classList.add("angry-flash");
+    }
+  });
+  if(anyAngry) SFX.angry();
+  drawTo(S,"hand","deck","discard"); drawTo(S,"aiHand","aiDeck","aiDiscard");
+  S.energy=CFG.energy; S.phase="player"; S.selected=-1; S.swapped=false;
+  render();
+  if(!checkRoundEnd()){ SFX.draw(); }
+}
+function checkRoundEnd(){
+  if(!S || S.phase==="over") return true;
+  if(S.rep>=CFG.repTarget){ endGame(true); return true; }
+  if(S.rep<=0){ endGame(false,"Reputasi kedaimu habis… pelanggan kapok semua 😢"); return true; }
+  if(S.customers.every(cu=>cu.state!=="waiting")){
+    if(S.round>=CFG.rounds){ endGame(false,"5 ronde selesai, reputasi "+S.rep+" dari target 30."); return true; }
+    S.phase="shop"; T(openShop, 900); return true;
+  }
+  return false;
+}
+
+/* ---------- SHOP ---------- */
+function openShop(){
+  S.shopBought=false; S.removed=false;
+  const basics=Object.keys(CARDS).filter(k=>CARDS[k].type==="basic");
+  const premiums=Object.keys(CARDS).filter(k=>CARDS[k].type==="premium");
+  const actions=Object.keys(CARDS).filter(k=>CARDS[k].type==="action");
+  S.shopOffers=[pick(basics), pick(rng()<.6?premiums:basics), pick(actions)];
+  $("remove-panel").classList.remove("on");
+  showScreen("shop"); renderShop(); SFX.buy();
+}
+function renderShop(){
+  $("shop-sub").innerHTML="Ronde "+S.round+" selesai! Beli 1 kartu untuk deck-mu • Koinmu: <b><span class=coin>◉</span> "+S.coins+"</b> • Deck: "+(S.deck.length+S.discard.length+S.hand.length)+" kartu";
+  $("shop-offers").innerHTML=S.shopOffers.map((key,i)=>{
+    const c=CARDS[key], price=PRICE[c.type];
+    const dis=S.shopBought||S.coins<price;
+    return '<div class="offer'+(S.shopBought?" sold":"")+'">'+cardHTML(key)
+      + '<button class="btn price-btn" data-buy="'+i+'" '+(dis?"disabled":"")+'>Beli — <span class=coin>◉</span>'+price+'</button></div>';
+  }).join("");
+  document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>{
+    const key=S.shopOffers[parseInt(b.dataset.buy,10)], price=PRICE[CARDS[key].type];
+    if(S.shopBought||S.coins<price) return;
+    S.coins-=price; S.discard.push(key); S.shopBought=true; S.bought++;
+    log("🛒 Beli "+CARDS[key].name+" (<span class=coin>◉</span>"+price+") masuk deck","sys"); SFX.buy(); renderShop();
+  }));
+  $("btn-shop-remove").disabled = S.removed || S.coins<2;
+  // daftar buang kartu: hitung komposisi deck+discard+hand
+  const counts={}; [...S.deck,...S.discard,...S.hand].forEach(k=>counts[k]=(counts[k]||0)+1);
+  $("remove-list").innerHTML=Object.keys(counts).sort().map(k=>
+    '<button class="remove-chip" data-remove="'+k+'">'+CARDS[k].name+' ×'+counts[k]+'</button>').join("");
+  document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{
+    if(S.removed||S.coins<2) return;
+    const key=b.dataset.remove;
+    let idx=S.discard.indexOf(key);
+    if(idx>=0) S.discard.splice(idx,1);
+    else { idx=S.deck.indexOf(key); if(idx>=0) S.deck.splice(idx,1);
+      else { idx=S.hand.indexOf(key); if(idx>=0) S.hand.splice(idx,1); else return; } }
+    S.coins-=2; S.removed=true;
+    log("🗑 Buang "+CARDS[key].name+" dari deck (<span class=coin>◉</span>2)","sys"); SFX.click();
+    $("remove-panel").classList.remove("on"); renderShop();
+  }));
+}
+$("btn-shop-remove").addEventListener("click",()=>{ audio(); $("remove-panel").classList.toggle("on"); });
+$("btn-shop-next").addEventListener("click",()=>{ audio(); SFX.click(); startRound(S.round+1); });
+
+/* ---------- END ---------- */
+function endGame(won, reason){
+  S.phase="over"; showScreen("end");
+  $("end-bg").src = won ? "assets/bg-win.jpg" : "assets/bg-lose.jpg";
+  $("end-title").textContent = won ? "KEDAI TERBAIK! 🏆" : "SENJA PUN USAI… 🌧";
+  $("end-sub").textContent = won
+    ? "Reputasi ★"+S.rep+" — Kedai Kopi Senja jadi legenda senja ini! Rara mengakui kekalahannya ☕"
+    : (reason||"")+" Rara tersenyum menang kali ini…";
+  $("end-stats").innerHTML =
+      '<div class="stat"><div class="v">★'+S.rep+'</div><div class="k">REPUTASI</div></div>'
+    + '<div class="stat"><div class="v">'+S.served+'</div><div class="k">PELANGGAN TERLAYANI</div></div>'
+    + '<div class="stat"><div class="v"><span class=coin>◉</span>'+S.coinsEarned+'</div><div class="k">KOIN DIDAPAT</div></div>'
+    + '<div class="stat"><div class="v">'+S.angry+'</div><div class="k">PELANGGAN KESAL</div></div>'
+    + '<div class="stat"><div class="v">★'+S.rivalRep+'</div><div class="k">REPUTASI RARA</div></div>';
+  if(won) SFX.win(); else SFX.lose();
+}
+$("btn-start").addEventListener("click",()=>{ audio(); SFX.happy(); newGame(); });
+$("btn-again").addEventListener("click",()=>{ audio(); SFX.click(); newGame(); });
+$("btn-endturn").addEventListener("click",()=>{ audio(); SFX.click(); endPlayerTurn(); });
+$("btn-swap").addEventListener("click",()=>{
+  if(!S||S.phase!=="player"||S.swapped) return;
+  audio();
+  if(S.selected<0){ hint("Pilih dulu kartu yang mau ditukar, lalu klik ↻ Tukar Kartu"); return; }
+  const key=S.hand.splice(S.selected,1)[0]; S.discard.push(key); S.selected=-1; S.swapped=true;
+  if(!S.deck.length){ S.deck=shuffle(S.discard); S.discard=[]; }
+  if(S.deck.length) S.hand.push(S.deck.pop());
+  log("↻ Tukar "+CARDS[key].name+" dengan kartu baru"); SFX.draw(); hint(null); render();
+});
+addEventListener("keydown",e=>{
+  if(!S) return;
+  if(e.key===" "||e.key==="Enter"){ if(S.screen==="table"&&S.phase==="player"){ e.preventDefault(); endPlayerTurn(); } }
+  const n=parseInt(e.key,10);
+  if(n>=1&&n<=S.hand.length) onCardClick(n-1);
+  if(e.key==="Escape"){ S.selected=-1; hint(null); render(); }
+});
+
+/* ---------- SELF-TESTS + DEBUG HOOK ---------- */
+function selfTests(){
+  const t=[]; const ok=(name,cond)=>t.push({name,pass:!!cond});
+  const total=Object.values(DECK_RECIPE).reduce((a,b)=>a+b,0);
+  ok("deck tepat 48 kartu", total===48);
+  ok("28 bahan dasar", ["kopi","susu","aren","rempah","es"].reduce((a,k)=>a+DECK_RECIPE[k],0)===28);
+  ok("10 premium", ["arabika","oat","madu"].reduce((a,k)=>a+DECK_RECIPE[k],0)===10);
+  ok("10 kartu aksi", ["diskon","kilat","ganti","senyum"].reduce((a,k)=>a+DECK_RECIPE[k],0)===10);
+  ok("6 tipe pelanggan", CUSTOMERS.length===6);
+  ok("18 resep", RECIPES.length===18);
+  ok("semua resep bahannya valid", RECIPES.every(r=>r.need.every(n=>CARDS[n])));
+  ok("harga toko 2/4/3", PRICE.basic===2&&PRICE.premium===4&&PRICE.action===3);
+  // premium wild
+  const fake={state:"waiting",recipe:RECIPES[1],filled:[false,false]}; // Kopi+Aren
+  ok("premium wild mengisi bahan dasar", canFill("arabika",fake)===0);
+  const fake2={state:"waiting",recipe:RECIPES[9],filled:[true,false,false]}; // Kopi+Oat+Aren
+  ok("premium lain tidak mengisi slot premium", canFill("madu",fake2)===2);
+  ok("bahan salah ditolak", canFill("es",fake)===-1);
+  return t;
+}
+window.__kopi = {
+  get state(){ return S; },
+  selfTests,
+  start(){ newGame(); },
+  clickCard(i){ onCardClick(i); },
+  clickCustomer(ci){ onCustomerClick(ci); },
+  endTurn(){ endPlayerTurn(); },
+  // helper playtest: mainkan langkah terbaik pemain secara otomatis
+  autoPlayStep(){
+    if(!S||S.phase!=="player"||S.screen!=="table") return "not-player";
+    let best=null;
+    S.hand.forEach((key,hi)=>{ const c=CARDS[key];
+      if(c.cost>S.energy) return;
+      if(key==="senyum"){ if(!best) best={hi,ci:-1,score:1}; return; }
+      if(key==="kilat"){ const low=S.customers.some(cu=>cu.state==="waiting"&&cu.patience<=1&&!cu.touched);
+        if(low&&(!best||best.score<50)) best={hi,ci:-1,score:50}; return; }
+      if(key==="diskon"){ S.customers.forEach((cu,ci)=>{ if(cu.state!=="waiting") return;
+          const missing=cu.filled.filter(f=>!f).length;
+          const score=(missing===1?120:0)+cu.recipe.rep*3;
+          if(missing===1&&(!best||score>best.score)) best={hi,ci,score}; }); return; }
+      if(c.type==="action") return;
+      S.customers.forEach((cu,ci)=>{ const slot=canFill(key,cu); if(slot<0) return;
+        const filledN=cu.filled.filter(Boolean).length;
+        const score=(filledN===cu.recipe.need.length-1?100:0)+filledN*10+cu.recipe.rep*3-cu.patience*2-c.cost
+                    +(cu.touched?0:8); // selamatkan kesabaran pelanggan yang belum dilayani
+        if(!best||score>best.score) best={hi,ci,score}; });
+    });
+    if(!best){
+      if(!S.swapped && S.hand.length){ // tukar kartu yang tidak terpakai
+        S.selected=0; $("btn-swap").click(); return "swap";
+      }
+      endPlayerTurn(); return "end-turn";
+    }
+    onCardClick(best.hi);
+    if(best.ci>=0){ onCustomerClick(best.ci); return "played"; }
+    return "instant";
+  },
+  forceWin(){ if(S){ S.rep=CFG.repTarget; checkRoundEnd(); } },
+  forceLose(){ if(S){ S.rep=0; checkRoundEnd(); } },
+  gotoShop(){ if(S){ S.customers.forEach(cu=>cu.state="served"); checkRoundEnd(); } },
+};
+</script>
+</body>
+</html>
